@@ -97,6 +97,9 @@ func TestEscapers(t *testing.T) {
 	if j != `a\"b\n` {
 		t.Fatal(j)
 	}
+	if j := EscaperFor("a.json")("<a&b>"); j != "<a&b>" {
+		t.Fatal(j)
+	}
 	if EscaperFor("a.md") != nil {
 		t.Fatal("md is verbatim")
 	}

@@ -159,7 +159,11 @@ func EscaperFor(path string) Escaper {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".json":
 		return func(s string) string {
-			b, _ := json.Marshal(s)
+			var buf bytes.Buffer
+			enc := json.NewEncoder(&buf)
+			enc.SetEscapeHTML(false)
+			_ = enc.Encode(s)
+			b := bytes.TrimRight(buf.Bytes(), "\n")
 			return string(b[1 : len(b)-1])
 		}
 	case ".go", ".rs":
