@@ -85,6 +85,10 @@ func ScanTree(roots []string, o WalkOptions) ([]File, error) {
 			if len(occ) == 0 {
 				return nil
 			}
+			occ = dropTOMLHeaders(p, occ)
+			if len(occ) == 0 {
+				return nil
+			}
 			for i := range occ {
 				occ[i].Kind, occ[i].Block = Classify(p, string(data), occ[i])
 			}
@@ -217,4 +221,20 @@ func WriteResults(results []FileResult, outDir string) ([]string, error) {
 		written = append(written, dst)
 	}
 	return written, nil
+}
+
+// dropTOMLHeaders removes TOML array-of-tables headers ("[[bin]]" alone on its line) from the uses of a .toml file:
+// they are syntax, not macros.
+func dropTOMLHeaders(path string, occ []Occurrence) []Occurrence {
+	if strings.ToLower(filepath.Ext(path)) != ".toml" {
+		return occ
+	}
+	out := occ[:0]
+	for _, o := range occ {
+		if !o.Escaped && strings.TrimSpace(o.Context) == o.Raw {
+			continue
+		}
+		out = append(out, o)
+	}
+	return out
 }

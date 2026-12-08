@@ -1,6 +1,8 @@
 package macros
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -168,5 +170,14 @@ func TestSummarize(t *testing.T) {
 	}
 	if rows[0].Count != 2 {
 		t.Fatalf("%+v", rows[0])
+	}
+}
+
+func TestTOMLHeadersAreNotMacros(t *testing.T) {
+	dir := t.TempDir()
+	_ = os.WriteFile(filepath.Join(dir, "Cargo.toml"), []byte("[package]\nname = \"[[NAME]]\"\n\n[[bin]]\nname = \"x\"\n"), 0o644)
+	files, err := ScanTree([]string{dir}, WalkOptions{})
+	if err != nil || len(files) != 1 || len(files[0].Occurrences) != 1 || files[0].Occurrences[0].Name != "NAME" {
+		t.Fatalf("%v %+v", err, files)
 	}
 }
