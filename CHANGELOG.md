@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+Go module release with Site variables. The MCP contract (`contract/tools.json`, version 0.1.0) and the Rust
+crate `buildy-mcp` 0.1.0 are unchanged, so servers and starters on 0.1.0 stay compatible.
 
 - Site variables: package `macros` and command `cmd/macros` (find and fill `[[name]]` / `[[name|default]]`,
   `\[[` escape, `macros.json` values with sources, types and groups, context kinds, context-correct escaping,
