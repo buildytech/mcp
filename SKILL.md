@@ -148,6 +148,13 @@ an existing image. There is no delete-media tool.
   locale. It is read only: UI copy is edited in the site's code. A site that keeps its strings in
   templates answers an empty `messages`.
 
+### Site variables (`[[name]]`)
+
+A text may hold `[[NAME]]` macros (contacts, legal dates, requisites) whose values live in the project's
+`macros.json`. Never type a value for one yourself: the owner fills them in Studio (Project settings > Site variables),
+which applies them to files and records. From a shell use `cmd/macros` ([docs/macros.md](docs/macros.md)). A
+published site has none left: Publish refuses while one remains.
+
 ### Errors
 
 A refusal is a tool result with `isError: true` and `{error, message, scope?, field?}`:
@@ -177,6 +184,7 @@ MCP_BASE_URL=https://<site> MCP_TOKEN=<a read token from the environment> \
 | `go/` | Go package `github.com/buildytech/mcp/go` (import as `mcp`): transport, scope check, tool list |
 | `rust/` | Rust crate `buildy-mcp` (lib `buildy_mcp`): the same for Rust sites |
 | `docs/mcp-tools.md` | Generated reference (never edit by hand) |
+| `macros/`, `cmd/macros` | Site variables: `[[name]]` macros, `macros.json`, registry, fill, re-apply ([docs/macros.md](docs/macros.md)); not part of the contract |
 | `scripts/` | `check-contract.ts`, `gen-docs.ts` (docs + the roadmap above), `site-skill.ts`, `compat-table.ts` |
 | `conformance/` | Black-box HTTP suite against a running site (`run.ts`, `suite.ts`); `site.sh` builds a starter, runs it on PostgreSQL, mints tokens and runs the suite |
 | `.github/workflows/` | `ci.yml` (contract, docs, Go, Rust, suite tests), `compat.yml` (starters x contract) |

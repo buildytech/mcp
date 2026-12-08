@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Site variables: package `macros` and command `cmd/macros` (find and fill `[[name]]` / `[[name|default]]`,
+  `\[[` escape, `macros.json` values with sources, types and groups, context kinds, context-correct escaping,
+  registry, re-apply with recorded places, a remote mode over the existing entry and settings tools). No contract
+  change. See docs/macros.md.
+
 ## 0.1.0
 
 First release: the site-level MCP server of BuildY managed starters as one contract.

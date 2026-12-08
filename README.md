@@ -20,6 +20,7 @@ tools).
 | Rust crate | `buildy-mcp` in [`rust/`](rust) |
 | Conformance suite | [`conformance/`](conformance) |
 | Per-site skill generator | [`scripts/site-skill.ts`](scripts/site-skill.ts) |
+| Site variables (`[[name]]` macros): Go package and command | [`macros/`](macros), [`cmd/macros`](cmd/macros), [docs/macros.md](docs/macros.md) |
 
 ## Use it in a starter
 
