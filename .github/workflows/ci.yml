@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: contract, docs, suite tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      # Schema + rules, docs/mcp-tools.md and the SKILL.md roadmap are what the contract generates,
+      # and the suite's own tests (a fake site) pass.
+      - run: bun run verify
+      - name: No Cyrillic outside i18n
+        run: |
+          if git grep -nP '[\x{0400}-\x{04FF}]' -- . ':!*.lock'; then echo "::error::Cyrillic text in the repository"; exit 1; fi
+
+  go:
+    name: Go (contract + transport)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          check-latest: true
+      - name: gofmt
+        run: |
+          bad="$(gofmt -l .)"
+          [ -z "$bad" ] || { echo "::error::gofmt needed: $bad"; exit 1; }
+      - run: go vet ./...
+      - run: go test -count=1 -race ./...
+
+  rust:
+    name: Rust (buildy-mcp)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v5
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked

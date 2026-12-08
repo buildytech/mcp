@@ -1,0 +1,115 @@
+name: compat
+
+# Builds each managed starter at main against this checkout of the contract (the Go module and the
+# Rust crate are replaced by the working tree), runs it on PostgreSQL with demo content and runs the
+# conformance suite. The job summary is the compatibility table (starter x contract).
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  starter:
+    name: ${{ matrix.starter }} / ${{ matrix.preset }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        starter: [go-starter, rust-starter]
+        preset: [blog, corporate]
+        include:
+          - starter: go-starter
+            repo: fastygo/laravel-starter
+            lang: go
+          - starter: rust-starter
+            repo: fastyrusty/starter
+            lang: rust
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: site
+          POSTGRES_PASSWORD: site
+          POSTGRES_DB: site
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U site" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: mcp
+      - uses: actions/checkout@v5
+        with:
+          repository: ${{ matrix.repo }}
+          ref: main
+          path: starter
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+        working-directory: mcp
+      - if: matrix.lang == 'go'
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: starter/go.mod
+          check-latest: true
+      - if: matrix.lang == 'rust'
+        working-directory: starter
+        run: rustup toolchain install
+      - if: matrix.lang == 'rust'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: starter
+          key: compat-${{ matrix.preset }}
+      - name: Use this checkout of buildytech/mcp
+        working-directory: starter
+        run: |
+          if [[ "${{ matrix.lang }}" == go ]]; then
+            pinned="$(go list -m -f '{{.Version}}' github.com/buildytech/mcp 2>/dev/null || true)"
+            if [[ -n "$pinned" ]]; then go mod edit -replace "github.com/buildytech/mcp=$GITHUB_WORKSPACE/mcp"; fi
+          else
+            pinned="$(sed -n 's/^buildy-mcp = .*tag = "\([^"]*\)".*/\1/p' crates/managed/Cargo.toml)"
+            if [[ -n "$pinned" ]]; then
+              sed -i "s|^buildy-mcp = .*|buildy-mcp = { path = \"$GITHUB_WORKSPACE/mcp/rust\" }|" crates/managed/Cargo.toml
+            fi
+          fi
+          echo "PINNED=${pinned:-none}" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Conformance
+        env:
+          DATABASE_URL: postgres://site:site@127.0.0.1:5432/site
+        run: |
+          mkdir -p reports
+          export MCP_REPORT_META="{\"starter\":\"${{ matrix.starter }}\",\"commit\":\"$COMMIT\",\"pinned\":\"$PINNED\",\"preset\":\"${{ matrix.preset }}\"}"
+          mcp/conformance/site.sh ${{ matrix.lang }} starter ${{ matrix.preset }} 18790 "$GITHUB_WORKSPACE/reports/${{ matrix.starter }}-${{ matrix.preset }}.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.starter }}-${{ matrix.preset }}
+          path: reports/
+          if-no-files-found: ignore
+
+  table:
+    name: compatibility table
+    needs: starter
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/download-artifact@v5
+        with:
+          path: reports
+          pattern: report-*
+      - run: bun scripts/compat-table.ts reports | tee compat.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compat-table
+          path: compat.md
