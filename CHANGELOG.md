@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0 (unreleased, not tagged)
+
+Contract 0.3.0 (additive): the tools for REST routes both starters already serve.
+
+- Tools: `list_content_types`, `get_content_type` (scope `types:read`), `create_content_type`,
+  `update_content_type`, `delete_content_type` (scope `types:write`), `restore_revision`
+  (`entries:write`, recommended), `delete_media` (`media:write`, recommended), `get_setting`
+  (`settings:read`, recommended), `set_setting` (`settings:write`). 37 tools.
+- Scopes: `types:read`, `types:write` (16 scopes). The `editor` preset grants `types:write`; the
+  `recommended` and `read` presets are unchanged.
+- Rust crate `buildy-mcp` 0.3.0 (same version as the contract). Conformance: probes for the new
+  tools (`set_setting` is not probed: it writes a settings key).
+- Taken from the `proposed` part of ui8kit/contract `api/mcp-tools.json` (the same names, scopes,
+  `recommended` flags and input schemas).
+
 ## 0.2.0
 
 Go module release with Site variables. The MCP contract (`contract/tools.json`, version 0.1.0) and the Rust

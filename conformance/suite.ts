@@ -175,8 +175,16 @@ export async function runSuite(c: Contract, cfg: Config): Promise<Report> {
       update_menu: { id: "conformance-missing", menu: { items: [] } },
       get_revision: { id: missing },
       get_dictionary: {},
+      get_content_type: { id: "conformance-missing" },
+      create_content_type: { name: "", slug: "", fields: [] },
+      update_content_type: { id: "conformance-missing", name: "x" },
+      delete_content_type: { id: "conformance-missing" },
+      restore_revision: { id: missing },
+      delete_media: { id: missing },
+      get_setting: { key: "conformance_missing" },
     }
-    const skipped = new Set(["update_settings"])
+    // Writes that would change a real site: update_settings is checked below, set_setting has no undo.
+    const skipped = new Set(["update_settings", "set_setting"])
     const broken: string[] = []
     for (const t of c.tools) {
       if (skipped.has(t.name)) continue

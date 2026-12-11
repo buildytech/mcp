@@ -68,6 +68,15 @@ Part 1 is for an agent that edits a site. Part 2 is for an agent that changes th
 | See who changed a record and when | `list_revisions` | `revisions:read` | yes |
 | Read an old snapshot of a record | `get_revision` | `revisions:read` | yes |
 | Find orphans, unlinked pages and where a new page fits | `get_graph` | `graph:read` | yes |
+| See which runtime content types exist and their fields | `list_content_types` | `types:read` |  |
+| Read one content type's fields before writing its records | `get_content_type` | `types:read` |  |
+| Add a new kind of record with its own fields | `create_content_type` | `types:write` |  |
+| Rename a type or change its fields | `update_content_type` | `types:write` |  |
+| Remove a type and all its records | `delete_content_type` | `types:write` |  |
+| Undo changes: put an entry back to an old snapshot | `restore_revision` | `entries:write` | yes |
+| Remove an uploaded image | `delete_media` | `media:write` | yes |
+| Read one settings value by key | `get_setting` | `settings:read` | yes |
+| Change one settings value by key | `set_setting` | `settings:write` |  |
 
 <!-- roadmap:end -->
 
@@ -130,7 +139,19 @@ id; never guess an id or a slug.
 or WebP, at most 5 MB (a request is at most 10 MiB). It answers the public `/media/...` URL and a
 Markdown snippet. Put the URL in the content as `![alt](/media/...)` or in
 `metadata.cover_image` (kinds that declare it). `list_media` (`q` matches file name or alt) finds
-an existing image. There is no delete-media tool.
+an existing image. `delete_media` removes a file and its row; links to it in entries stay, so
+update those entries first.
+
+### Content types, single settings, restore
+
+- `list_content_types` / `get_content_type` (`types:read`) show the runtime content types and their
+  fields; their records are entries of `kind` = the type's slug, fields in
+  `metadata["field:<name>"]`. `create_content_type`, `update_content_type` (`fields` replaces the
+  whole list) and `delete_content_type` (deletes its records too) need `types:write`, which only the
+  `editor` preset has.
+- `get_setting` / `set_setting` read and write one settings key (`{key, value, version}`).
+- `restore_revision` puts an entry back to a revision's snapshot as a new version; a deleted entry
+  is re-created with its id.
 
 ### Terms, comments, menu, settings, dictionary
 

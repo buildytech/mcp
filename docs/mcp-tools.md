@@ -2,7 +2,7 @@
 
 # BuildY site MCP tools
 
-Contract version **0.1.0**: 28 tools, 20 of them in the recommended preset.
+Contract version **0.3.0**: 37 tools, 23 of them in the recommended preset.
 
 A BuildY managed site serves them at `/mcp` on its own origin (streamable HTTP, stateless: one
 JSON-RPC message or a batch per POST, answered as `application/json`; GET and DELETE are 405). Every request
@@ -19,9 +19,9 @@ selected by default.
 
 | Preset | Default | Scopes | Tools | What it is for |
 | --- | --- | --- | --- | --- |
-| Recommended (`recommended`) | yes | `entries:write`, `media:write`, `terms:read`, `comments:read`, `menus:read`, `settings:read`, `revisions:read`, `graph:read` | 20 | A day-to-day content agent: reads everything, writes entries (posts, pages) and uploads images. Site structure (categories and tags, the menu, settings) and comment moderation stay with the owner. |
-| Read only (`read`) |  | `entries:read`, `terms:read`, `comments:read`, `menus:read`, `settings:read`, `graph:read`, `revisions:read` | 16 | Reads everything an agent may see, changes nothing. |
-| Full editor (`editor`) |  | `entries:write`, `terms:write`, `comments:write`, `menus:write`, `settings:write`, `media:write`, `graph:read`, `revisions:read` | 28 | Every content tool: entries, media, categories and tags, comments, the menu and settings (everything but tokens:write). |
+| Recommended (`recommended`) | yes | `entries:write`, `media:write`, `terms:read`, `comments:read`, `menus:read`, `settings:read`, `revisions:read`, `graph:read` | 23 | A day-to-day content agent: reads everything, writes entries (posts, pages) and uploads images. Site structure (categories and tags, the menu, settings) and comment moderation stay with the owner. |
+| Read only (`read`) |  | `entries:read`, `terms:read`, `comments:read`, `menus:read`, `settings:read`, `graph:read`, `revisions:read` | 17 | Reads everything an agent may see, changes nothing. |
+| Full editor (`editor`) |  | `entries:write`, `terms:write`, `comments:write`, `menus:write`, `settings:write`, `media:write`, `graph:read`, `revisions:read`, `types:write` | 37 | Every content tool: entries, media, categories and tags, comments, the menu, settings and the runtime content types (everything but tokens:write). |
 
 ## Scopes
 
@@ -42,6 +42,8 @@ A `:write` scope implies the `:read` scope of the same resource. Tools with no s
 | `media:write` | Upload images to the site's media folder. |
 | `graph:read` | Read the site graph (routes, records and their links). |
 | `revisions:read` | Read entry revisions (one snapshot per save). |
+| `types:read` | Read the runtime content types and their fields. |
+| `types:write` | Create, change and delete runtime content types (implies types:read); deleting a type deletes its records. |
 | `tokens:write` | List, issue and revoke API tokens. Never part of a preset: an agent does not mint tokens. |
 
 ## Tools
@@ -76,6 +78,15 @@ A `:write` scope implies the `:read` scope of the same resource. Tools with no s
 | [`list_revisions`](#list_revisions) | See who changed a record and when | `revisions:read` | yes |
 | [`get_revision`](#get_revision) | Read an old snapshot of a record | `revisions:read` | yes |
 | [`get_graph`](#get_graph) | Find orphans, unlinked pages and where a new page fits | `graph:read` | yes |
+| [`list_content_types`](#list_content_types) | See which runtime content types exist and their fields | `types:read` |  |
+| [`get_content_type`](#get_content_type) | Read one content type's fields before writing its records | `types:read` |  |
+| [`create_content_type`](#create_content_type) | Add a new kind of record with its own fields | `types:write` |  |
+| [`update_content_type`](#update_content_type) | Rename a type or change its fields | `types:write` |  |
+| [`delete_content_type`](#delete_content_type) | Remove a type and all its records | `types:write` |  |
+| [`restore_revision`](#restore_revision) | Undo changes: put an entry back to an old snapshot | `entries:write` | yes |
+| [`delete_media`](#delete_media) | Remove an uploaded image | `media:write` | yes |
+| [`get_setting`](#get_setting) | Read one settings value by key | `settings:read` | yes |
+| [`set_setting`](#set_setting) | Change one settings value by key | `settings:write` |  |
 
 ### manifest
 
@@ -368,6 +379,105 @@ Scope: `revisions:read`. Recommended preset: yes.
 Scope: `graph:read`. Recommended preset: yes.
 
 No arguments.
+
+### list_content_types
+
+**List content types.** The runtime content types (made in /admin/types or with create_content_type) with their fields and record counts. Their records are entries of kind = slug with metadata {"field:<name>": {value}}.
+
+Scope: `types:read`. Recommended preset: no.
+
+No arguments.
+
+### get_content_type
+
+**Get a content type.** One runtime content type by id or slug.
+
+Scope: `types:read`. Recommended preset: no.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Content type id or slug |
+
+### create_content_type
+
+**Create a content type.** Create a runtime content type. The slug becomes the entry kind of its records; it starts with a letter and is not a built-in kind, a table or a panel page.
+
+Scope: `types:write`. Recommended preset: no.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | string | yes | Display name |
+| `slug` | string | yes | Lowercase words joined by dashes |
+| `description` | string | no |  |
+| `icon` | string | no | Lucide icon name |
+| `fields` | array | yes | Fields [{name, label, type, required, options, relation, help}] (https://schema.buildy.tw/content-type.schema.json); type is one of text, email, url, textarea, markdown, number, money, select, relation, relation_many, boolean, date, datetime, image, file, slug, json, color |
+
+### update_content_type
+
+**Update a content type.** Change the keys you send; fields replaces the whole list. Records keep their documents.
+
+Scope: `types:write`. Recommended preset: no.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Content type id or slug |
+| `name` | string | no |  |
+| `slug` | string | no |  |
+| `description` | string | no |  |
+| `icon` | string | no |  |
+| `fields` | array | no | Fields [{name, label, type, required, options, relation, help}] (https://schema.buildy.tw/content-type.schema.json); type is one of text, email, url, textarea, markdown, number, money, select, relation, relation_many, boolean, date, datetime, image, file, slug, json, color |
+
+### delete_content_type
+
+**Delete a content type.** Delete a runtime content type and its records (each record's last snapshot stays as a revision).
+
+Scope: `types:write`. Recommended preset: no.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Content type id or slug |
+
+### restore_revision
+
+**Restore a revision.** Put the entry back to this revision's snapshot as a new version (reason restored); a deleted entry is re-created with its id.
+
+Scope: `entries:write`. Recommended preset: yes.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Revision id |
+| `version` | integer | no | The entry version you read (checked only when the site enforces versions) |
+
+### delete_media
+
+**Delete a media file.** Delete an uploaded file and its row. Links to it in entries are not changed: update those entries first.
+
+Scope: `media:write`. Recommended preset: yes.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | string | yes | Media id |
+
+### get_setting
+
+**Get a setting.** One settings row {key, value, version, updated_at}.
+
+Scope: `settings:read`. Recommended preset: yes.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `key` | string | yes | Settings key, ^[a-z][a-z0-9_]{0,79}$ |
+
+### set_setting
+
+**Set a setting.** Set one settings row (created when missing); value is a string, number or boolean, null clears. title and site_name are refused (the title is SITE_NAME).
+
+Scope: `settings:write`. Recommended preset: no.
+
+| Argument | Type | Required | Description |
+| --- | --- | --- | --- |
+| `key` | string | yes | Settings key |
+| `value` | string,number,boolean,null | yes |  |
 
 ## Results and errors
 
