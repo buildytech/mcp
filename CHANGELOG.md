@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased, not tagged)
+## 0.3.0 (2026-12-11)
 
 Contract 0.3.0 (additive): the tools for REST routes both starters already serve.
 
